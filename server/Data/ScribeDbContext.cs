@@ -42,6 +42,20 @@ public class ScribeDbContext : DbContext
 
 public record SessionResponse (string JoinCode, bool IsActive);
 
+public record CharacterUpdate(
+    string? Name,
+    int? HitPoints,
+    int? ArmorClass,
+    int? Strength,
+    int? Dexterity,
+    int? Constitution,
+    int? Intelligence,
+    int? Wisdom,
+    int? Charisma,
+    int? ClassId,
+    List<int>? InventoryIds
+);
+
 public class Session
 {
     public int SessionId { get; set; }

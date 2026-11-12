@@ -19,6 +19,7 @@ builder.Services.AddCors(options =>
 });
 
 builder.Services.AddSingleton<PresenceTracker>();
+builder.Services.AddSingleton<BundleService>();
 
 var app = builder.Build();
 app.UseCors("ClientDev");
@@ -104,6 +105,71 @@ app.MapGet("/api/sessions/{code}/tokens", async (string code, ScribeDbContext db
     */
     var tokens = await db.Tokens.AsNoTracking().Where(t => t.SessionId == session.SessionId).ToListAsync();
     return Results.Ok(tokens);
+});
+
+#endregion
+
+#region CharacterEndpoints
+
+app.MapGet("/api/sessions/{code}/characters", async (string code, ScribeDbContext db) =>
+{
+    var session = await db.Sessions.FirstOrDefaultAsync(s => s.JoinCode == code);
+
+    if (session is null)
+        return Results.NotFound(new { error = "Session not found."});
+
+    if (!session.IsActive)
+        return Results.Conflict(new {error = "Session is not active."});
+
+    var characters = await db.Characters.AsNoTracking().Where(c => c.SessionId == session.SessionId).ToListAsync();
+    return Results.Ok(characters);
+});
+
+#endregion
+
+#region ChatEndpoints
+
+app.MapGet("/api/sessions/{code}/log", async (string code, int? take, ScribeDbContext db) =>
+{
+    var session = await db.Sessions.FirstOrDefaultAsync(s => s.JoinCode == code);
+
+    if (session is null)
+        return Results.NotFound(new { error = "Session not found."});
+
+    if (!session.IsActive)
+        return Results.Conflict(new {error = "Session is not active."});
+
+    // Pull the most recent N messages (default 50), then reverse so the client gets oldest -> newest.
+    int limit = Math.Clamp(take ?? 50, 1, 200);
+    var recent = await db.ChatMessages
+        .AsNoTracking()
+        .Where(m => m.SessionId == session.SessionId)
+        .OrderByDescending(m => m.TimeStamp)
+        .Take(limit)
+        .ToListAsync();
+
+    recent.Reverse();
+    return Results.Ok(recent);
+});
+
+#endregion
+
+#region BundleEndpoints
+
+app.MapGet("/api/bundles/core/{category}", (string category, BundleService bundle) =>
+{
+    var entries = bundle.GetAll(category);
+    if (entries is null)
+        return Results.NotFound(new { error = "Bundle category not found."});
+    return Results.Ok(entries);
+});
+
+app.MapGet("/api/bundles/core/{category}/{id}", (string category, string id, BundleService bundle) =>
+{
+    var entry = bundle.GetById(category, id);
+    if (entry is null)
+        return Results.NotFound(new { error = "Bundle entry not found."});
+    return Results.Ok(entry);
 });
 
 #endregion
