@@ -40,26 +40,26 @@ export default function RollLog({ onRoll, onChat }: { onRoll: RollHandler; onCha
   }
 
   return (
-    <div className="bg-white border border-slate-200 rounded-lg shadow-sm p-4 w-full">
-      <h2 className="text-sm font-semibold text-slate-700 mb-2">Roll Log</h2>
+    <div className="bg-neutral-900 border border-neutral-700 rounded-lg shadow-sm p-4 w-full">
+      <h2 className="font-display text-xl text-neutral-100 mb-2">Roll Log</h2>
 
       <div
         ref={scrollRef}
-        className="h-64 overflow-y-auto border border-slate-200 rounded-md p-2 mb-3 bg-slate-50 space-y-1"
+        className="h-64 overflow-y-auto border border-neutral-700 rounded-md p-2 mb-3 bg-neutral-950 space-y-1"
       >
         {messages.length === 0 && (
-          <p className="text-slate-400 text-sm italic">No rolls or messages yet.</p>
+          <p className="text-neutral-500 text-sm italic">No rolls or messages yet.</p>
         )}
         {messages.map((m) => (
           <div
             key={m.chatMessageId}
             className={
               m.isRollResult
-                ? "text-sm text-slate-900 bg-amber-50 border border-amber-200 rounded-md px-2 py-1"
-                : "text-sm text-slate-900 px-2 py-1"
+                ? "text-sm text-neutral-100 bg-neutral-800 border-l-4 border-blue-500 rounded-sm px-2 py-1"
+                : "text-sm text-neutral-200 px-2 py-1"
             }
           >
-            <span className="font-semibold text-slate-700">{m.senderName}:</span>{" "}
+            <span className="font-semibold text-neutral-300">{m.senderName}:</span>{" "}
             <span>{m.content}</span>
           </div>
         ))}
@@ -73,11 +73,11 @@ export default function RollLog({ onRoll, onChat }: { onRoll: RollHandler; onCha
             onKeyDown={(e) => e.key === "Enter" && handleRoll()}
             placeholder="e.g. 2d6+3"
             maxLength={64}
-            className="flex-1 min-w-0 border border-slate-300 rounded-md px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-500"
+            className="flex-1 min-w-0 border border-neutral-600 bg-neutral-800 rounded-md px-3 py-2 text-sm text-neutral-100 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
           <button
             onClick={handleRoll}
-            className="shrink-0 bg-slate-700 hover:bg-slate-800 text-white text-sm font-medium px-3 py-1 rounded-md cursor-pointer transition-colors"
+            className="shrink-0 bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium px-3 py-1 rounded-md cursor-pointer transition-colors"
           >
             Roll
           </button>
@@ -90,18 +90,18 @@ export default function RollLog({ onRoll, onChat }: { onRoll: RollHandler; onCha
             onKeyDown={(e) => e.key === "Enter" && handleChat()}
             placeholder="Say something..."
             maxLength={500}
-            className="flex-1 min-w-0 border border-slate-300 rounded-md px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-500"
+            className="flex-1 min-w-0 border border-neutral-600 bg-neutral-800 rounded-md px-3 py-2 text-sm text-neutral-100 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
           <button
             onClick={handleChat}
-            className="shrink-0 bg-slate-600 hover:bg-slate-700 text-white text-sm font-medium px-3 py-1 rounded-md cursor-pointer transition-colors"
+            className="shrink-0 bg-blue-700 hover:bg-blue-600 text-white text-sm font-medium px-3 py-1 rounded-md cursor-pointer transition-colors"
           >
             Send
           </button>
         </div>
       </div>
 
-      {error && <p className="text-red-600 text-sm mt-2">{error}</p>}
+      {error && <p className="text-neutral-100 font-semibold text-sm mt-2">{error}</p>}
     </div>
   );
 }

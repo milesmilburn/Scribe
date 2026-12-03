@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -73,7 +74,7 @@ app.MapPost("/api/sessions/{code}/join", async (string code, ScribeDbContext db)
     return Results.Ok(response);
 });
 
-app.MapPost("/api/sessions/{code}/end", async (string code, ScribeDbContext db) =>
+app.MapPost("/api/sessions/{code}/end", async (string code, ScribeDbContext db, IHubContext<SessionHub> hub) =>
 {
     var session = await db.Sessions.FirstOrDefaultAsync(s => s.JoinCode == code);
 
@@ -82,6 +83,11 @@ app.MapPost("/api/sessions/{code}/end", async (string code, ScribeDbContext db) 
 
     session.IsActive = false;
     await db.SaveChangesAsync();
+
+    // Let every connected client know so they can return to the landing page cleanly,
+    // instead of discovering the session is dead via a failed hub invocation.
+    await hub.Clients.Group(code).SendAsync("SessionEnded");
+
     return Results.NoContent();
 });
 

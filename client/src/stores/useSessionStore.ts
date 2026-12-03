@@ -46,7 +46,13 @@ export const useSessionStore = create<SessionState>((set) => ({
   setMessages: (messages: ChatMessage[]) => set({ messages }),
 
   appendMessage: (message: ChatMessage) =>
-    set((state) => ({ messages: [...state.messages, message] })),
+    // Idempotent: a message arriving via both initial fetch and a live broadcast
+    // (common during reconnect resync) should only appear once.
+    set((state) =>
+      state.messages.some((m) => m.chatMessageId === message.chatMessageId)
+        ? state
+        : { messages: [...state.messages, message] }
+    ),
 
   setCharacters: (characters: Character[]) => set({ characters }),
 

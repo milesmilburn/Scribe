@@ -49,7 +49,7 @@ public class SessionHub : Hub
 
     #region TokenMethods
 
-    public async Task PlaceToken(double x, double y, string label, string color)
+    public async Task PlaceToken(double x, double y, string label, string color, int? characterId)
     {
         var session = await RequireGmSessionAsync();
 
@@ -61,10 +61,20 @@ public class SessionHub : Hub
 
         string trimmedLabel = ValidateLabel(label);
 
-        // Create new token in db
+        // If the token is being tied to a character, make sure that character belongs
+        // to this session — otherwise a GM could link tokens across sessions.
+        if (characterId.HasValue)
+        {
+            var exists = await _db.Characters
+                .AnyAsync(c => c.CharacterId == characterId.Value && c.SessionId == session.SessionId);
+            if (!exists)
+                throw new HubException("Character not found in this session.");
+        }
+
         Token newToken = new Token
         {
             SessionId = session.SessionId,
+            CharacterId = characterId,
             Label = trimmedLabel,
             Color = color.ToLower(),
             X = x,
@@ -74,7 +84,6 @@ public class SessionHub : Hub
         _db.Tokens.Add(newToken);
         await _db.SaveChangesAsync();
 
-        // Broadcast new token to group
         await Clients.Group(session.JoinCode).SendAsync("TokenPlaced", newToken);
     }
 
@@ -111,6 +120,23 @@ public class SessionHub : Hub
         await _db.SaveChangesAsync();
 
         await Clients.Group(session.JoinCode).SendAsync("TokenRemoved", tokenId);
+    }
+
+    #endregion
+
+    #region ToolMethods
+
+    public async Task Ping(double x, double y)
+    {
+        var session = await RequireJoinedSessionAsync();
+        var senderName = RequireDisplayName();
+
+        if (!ValidatePosition(x, y))
+            throw new HubException("Ping is outside of the map bounds.");
+
+        // Pings are transient — not persisted. We just fan out {senderName, x, y}
+        // and let each client render + auto-dismiss on their end.
+        await Clients.Group(session.JoinCode).SendAsync("Pinged", new { senderName, x, y });
     }
 
     #endregion

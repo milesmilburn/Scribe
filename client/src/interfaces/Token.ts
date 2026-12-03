@@ -1,7 +1,7 @@
 export interface Token {
     tokenId: number,
     sessionId: number,
-    characterId: number,
+    characterId: number | null,
     mapId: number,
     x: number,
     y: number,

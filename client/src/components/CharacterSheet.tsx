@@ -50,9 +50,11 @@ export default function CharacterSheet({ character, canEdit, canRemove, onSave, 
   const [error, setError] = useState<string | null>(null);
   const [addingWeaponIdx, setAddingWeaponIdx] = useState<string>("");
 
-  // When switching character or exiting edit mode, re-sync the draft so stale values don't linger.
+  // When not actively editing, mirror upstream changes into the draft so the next edit
+  // starts from the current server state. Pausing while `mode === "edit"` prevents a
+  // concurrent broadcast from clobbering unsaved input.
   useEffect(() => {
-    setDraft(character);
+    if (mode === "view") setDraft(character);
   }, [character, mode]);
 
   async function handleSave() {
@@ -132,7 +134,7 @@ export default function CharacterSheet({ character, canEdit, canRemove, onSave, 
   const isNpc = character.ownerName === "";
 
   return (
-    <div className="bg-white border border-slate-200 rounded-lg shadow-sm p-4 w-full min-w-0">
+    <div className="bg-neutral-800 border border-neutral-700 rounded-lg shadow-sm p-4 w-full min-w-0">
       <div className="flex items-start justify-between mb-3 gap-2">
         <div className="min-w-0 flex-1">
           {mode === "edit" ? (
@@ -140,12 +142,12 @@ export default function CharacterSheet({ character, canEdit, canRemove, onSave, 
               value={draft.name}
               onChange={(e) => setDraft({ ...draft, name: e.target.value })}
               maxLength={40}
-              className="w-full min-w-0 border border-slate-300 rounded-md px-2 py-1 text-slate-900 text-lg font-semibold focus:outline-none focus:ring-2 focus:ring-slate-500"
+              className="w-full min-w-0 border border-neutral-600 bg-neutral-900 rounded-md px-2 py-1 text-neutral-100 text-lg font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           ) : (
-            <h2 className="text-lg font-semibold text-slate-900 truncate">{character.name}</h2>
+            <h2 className="font-display text-2xl text-neutral-100 truncate">{character.name}</h2>
           )}
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-neutral-400">
             {isNpc ? "NPC" : `Owned by ${character.ownerName}`}
           </p>
         </div>
@@ -154,7 +156,7 @@ export default function CharacterSheet({ character, canEdit, canRemove, onSave, 
           {canEdit && mode === "view" && (
             <button
               onClick={() => setMode("edit")}
-              className="bg-slate-700 hover:bg-slate-800 text-white text-sm font-medium px-3 py-1 rounded-md cursor-pointer transition-colors"
+              className="bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium px-3 py-1 rounded-md cursor-pointer transition-colors"
             >
               Edit
             </button>
@@ -163,7 +165,7 @@ export default function CharacterSheet({ character, canEdit, canRemove, onSave, 
             <>
               <button
                 onClick={handleSave}
-                className="bg-slate-700 hover:bg-slate-800 text-white text-sm font-medium px-3 py-1 rounded-md cursor-pointer transition-colors"
+                className="bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium px-3 py-1 rounded-md cursor-pointer transition-colors"
               >
                 Save
               </button>
@@ -172,7 +174,7 @@ export default function CharacterSheet({ character, canEdit, canRemove, onSave, 
                   setDraft(character);
                   setMode("view");
                 }}
-                className="border border-slate-300 text-slate-700 text-sm font-medium px-3 py-1 rounded-md cursor-pointer hover:bg-slate-100 transition-colors"
+                className="border border-neutral-600 text-neutral-200 text-sm font-medium px-3 py-1 rounded-md cursor-pointer hover:bg-neutral-700 transition-colors"
               >
                 Cancel
               </button>
@@ -181,7 +183,7 @@ export default function CharacterSheet({ character, canEdit, canRemove, onSave, 
           {canRemove && onRemove && mode === "view" && (
             <button
               onClick={handleRemoveCharacter}
-              className="text-red-600 hover:text-red-800 text-sm cursor-pointer"
+              className="text-neutral-400 hover:text-neutral-100 text-sm cursor-pointer underline"
             >
               Remove
             </button>
@@ -206,21 +208,21 @@ export default function CharacterSheet({ character, canEdit, canRemove, onSave, 
 
       <div className="grid grid-cols-3 gap-2 mb-4">
         {abilityKeys.map((key) => (
-          <div key={key} className="border border-slate-200 rounded-md p-2 text-center">
-            <p className="text-xs text-slate-500 font-semibold">{abilityShort[key]}</p>
+          <div key={key} className="border border-neutral-700 rounded-md p-2 text-center">
+            <p className="text-xs text-neutral-400 font-semibold">{abilityShort[key]}</p>
             {mode === "edit" ? (
               <input
                 type="number"
                 value={draft[key]}
                 onChange={(e) => setDraft({ ...draft, [key]: Number(e.target.value) })}
-                className="w-full text-center border border-slate-300 rounded-md px-1 py-0.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-500"
+                className="w-full text-center border border-neutral-600 bg-neutral-900 rounded-md px-1 py-0.5 text-neutral-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             ) : (
               <>
-                <p className="text-lg font-semibold text-slate-900">{character[key]}</p>
+                <p className="text-lg font-semibold text-neutral-100">{character[key]}</p>
                 <button
                   onClick={() => handleAbilityRoll(key)}
-                  className="text-xs text-slate-600 hover:text-slate-900 cursor-pointer"
+                  className="text-xs text-neutral-400 hover:text-neutral-100 cursor-pointer"
                 >
                   Roll {formatMod(character[key])}
                 </button>
@@ -231,22 +233,22 @@ export default function CharacterSheet({ character, canEdit, canRemove, onSave, 
       </div>
 
       <div>
-        <h3 className="text-sm font-semibold text-slate-700 mb-2">Inventory</h3>
+        <h3 className="font-display text-lg text-neutral-100 mb-2">Inventory</h3>
         {character.inventoryIds.length === 0 && (
-          <p className="text-slate-400 text-sm italic mb-2">No items.</p>
+          <p className="text-neutral-500 text-sm italic mb-2">No items.</p>
         )}
         <ul className="space-y-1 mb-2">
           {character.inventoryIds.map((weaponKey, i) => {
             const weapon = weapons[weaponKey];
             return (
-              <li key={i} className="flex items-center gap-2 text-slate-900 text-sm">
+              <li key={i} className="flex items-center gap-2 text-neutral-200 text-sm">
                 <span className="flex-1 min-w-0 truncate">
                   {weapon ? `${weapon.name} (${weapon.damage} ${weapon.damageType})` : `Unknown item #${weaponKey}`}
                 </span>
                 {weapon && (
                   <button
                     onClick={() => handleWeaponDamageRoll(weaponKey)}
-                    className="text-xs text-slate-600 hover:text-slate-900 cursor-pointer"
+                    className="text-xs text-neutral-400 hover:text-neutral-100 cursor-pointer"
                   >
                     Roll damage
                   </button>
@@ -254,7 +256,7 @@ export default function CharacterSheet({ character, canEdit, canRemove, onSave, 
                 {canEdit && (
                   <button
                     onClick={() => handleRemoveWeapon(i)}
-                    className="text-red-600 hover:text-red-800 text-xs cursor-pointer"
+                    className="text-neutral-400 hover:text-neutral-100 text-xs cursor-pointer underline"
                   >
                     Remove
                   </button>
@@ -269,7 +271,7 @@ export default function CharacterSheet({ character, canEdit, canRemove, onSave, 
             <select
               value={addingWeaponIdx}
               onChange={(e) => setAddingWeaponIdx(e.target.value)}
-              className="flex-1 min-w-0 border border-slate-300 rounded-md px-2 py-1 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-slate-500"
+              className="flex-1 min-w-0 border border-neutral-600 bg-neutral-900 rounded-md px-2 py-1 text-neutral-100 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               <option value="">Add a weapon...</option>
               {weapons.map((w, i) => (
@@ -281,7 +283,7 @@ export default function CharacterSheet({ character, canEdit, canRemove, onSave, 
             <button
               onClick={handleAddWeapon}
               disabled={!addingWeaponIdx}
-              className="bg-slate-700 hover:bg-slate-800 text-white text-sm font-medium px-3 py-1 rounded-md cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium px-3 py-1 rounded-md cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               Add
             </button>
@@ -289,7 +291,7 @@ export default function CharacterSheet({ character, canEdit, canRemove, onSave, 
         )}
       </div>
 
-      {error && <p className="text-red-600 text-sm mt-2">{error}</p>}
+      {error && <p className="text-neutral-100 font-semibold text-sm mt-2">{error}</p>}
     </div>
   );
 }
@@ -306,17 +308,17 @@ function StatField({
   onChange: (v: number) => void;
 }) {
   return (
-    <div className="border border-slate-200 rounded-md p-2 text-center">
-      <p className="text-xs text-slate-500 font-semibold">{label}</p>
+    <div className="border border-neutral-700 rounded-md p-2 text-center">
+      <p className="text-xs text-neutral-400 font-semibold">{label}</p>
       {editing ? (
         <input
           type="number"
           value={value}
           onChange={(e) => onChange(Number(e.target.value))}
-          className="w-full text-center border border-slate-300 rounded-md px-1 py-0.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-500"
+          className="w-full text-center border border-neutral-600 bg-neutral-900 rounded-md px-1 py-0.5 text-neutral-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
         />
       ) : (
-        <p className="text-lg font-semibold text-slate-900">{value}</p>
+        <p className="text-lg font-semibold text-neutral-100">{value}</p>
       )}
     </div>
   );
